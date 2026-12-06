@@ -129,7 +129,7 @@ def main():
     print("✔ уведомление об изменении цены доставлено")
 
     # --- История ----------------------------------------------------------------
-    app.db.add_history_point(w_p.uid, w_p.price)
+    app.db.add_history_point(w_p.uid, round(w_p.price * 1.05, 2))
     hist = app.db.get_history(w_p.uid)
     assert len(hist) >= 2
     app.show_history(CHAT, w_p.uid)

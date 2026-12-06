@@ -160,13 +160,17 @@ class Database:
                 "SELECT ts, price FROM price_history WHERE uid=? ORDER BY ts DESC LIMIT 1",
                 (uid,),
             ).fetchone()
-            # новая точка, если цена изменилась ИЛИ прошла минута с последней точки
-            if last is None or (abs(last["price"] - price) >= 0.01 and now - last["ts"] >= 60):
-                self._conn.execute(
-                    "INSERT INTO price_history(uid, ts, price) VALUES (?,?,?)",
-                    (uid, now, price),
-                )
-                self._conn.commit()
+            # не дублируем точку с той же ценой в пределах минуты
+            if last is not None and abs(last["price"] - price) < 0.01 \
+                    and now - last["ts"] < 60:
+                return
+            if last is not None and now <= last["ts"]:
+                now = last["ts"] + 1  # гарантируем строгую хронологичность точек
+            self._conn.execute(
+                "INSERT INTO price_history(uid, ts, price) VALUES (?,?,?)",
+                (uid, now, price),
+            )
+            self._conn.commit()
 
     def get_history(self, uid: str, limit: int = 50) -> List[PriceHistoryPoint]:
         with self._lock:
